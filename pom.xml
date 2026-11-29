@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>devforge</groupId>
+    <artifactId>sonarqube-learning</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+
+    <name>sonarqube-learning</name>
+    <description>Spring Boot application for SonarQube demonstration</description>
+
+    <properties>
+        <java.version>21</java.version>
+
+        <!-- SonarQube project identifier -->
+        <sonar.projectKey>sonarqube-learning</sonar.projectKey>
+        <sonar.projectName>sonarqube-learning</sonar.projectName>
+        <sonar.host.url>http://127.0.0.1:9000</sonar.host.url>
+        <sonar.token>sqp_ac8276faf97dc8cfa80b2a57321df87f4a9c29c0</sonar.token>
+    </properties>
+
+    <dependencies>
+
+        <!-- Spring MVC and embedded Tomcat -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <!-- Testing support -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+
+            <!-- Spring Boot application packaging -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <source>16</source>
+                    <target>16</target>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>5.5.0.6356</version>
+            </plugin>
+
+        </plugins>
+    </build>
+
+</project>

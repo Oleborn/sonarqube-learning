@@ -1,0 +1,161 @@
+services:
+
+  # Сервис базы данных PostgreSQL.
+  db:
+
+    # Docker-образ PostgreSQL версии 17.
+    # Если образа нет локально, Docker скачает его из Docker Hub.
+    image: postgres:17
+
+    # Политика перезапуска контейнера:
+    # автоматически перезапускать при сбое или перезапуске Docker,
+    # если контейнер не был остановлен пользователем вручную.
+    restart: unless-stopped
+
+    # Переменные окружения, которые используются при инициализации PostgreSQL.
+    environment:
+
+      # Имя базы данных, которая будет создана при первом запуске.
+      POSTGRES_DB: ${POSTGRES_DB}
+
+      # Имя пользователя PostgreSQL.
+      POSTGRES_USER: ${POSTGRES_USER}
+
+      # Пароль пользователя PostgreSQL.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    # Подключаем постоянное хранилище.
+    # Данные PostgreSQL будут сохраняться вне жизненного цикла контейнера.
+    volumes:
+
+      # Именованный Docker Volume postgres_data
+      # монтируется в каталог, где PostgreSQL хранит файлы базы данных.
+      - postgres_data:/var/lib/postgresql/data
+
+    # Проверка готовности PostgreSQL.
+    # Позволяет определить, готова ли база принимать подключения.
+    healthcheck:
+
+      # Команда проверки состояния PostgreSQL.
+      test:
+
+        # Выполняем команду через оболочку внутри контейнера.
+        - CMD-SHELL
+
+        # pg_isready проверяет доступность PostgreSQL.
+        # -U задаёт пользователя.
+        # -d задаёт базу данных.
+        # Двойной знак $$ нужен, чтобы переменные окружения
+        # подставлялись внутри контейнера, а не Docker Compose.
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+
+      # Интервал между проверками готовности — 10 секунд.
+      interval: 10s
+
+      # Максимальное время ожидания одной проверки — 5 секунд.
+      timeout: 5s
+
+      # Количество неудачных проверок до признания контейнера нездоровым.
+      retries: 10
+
+      # Время после запуска контейнера, в течение которого
+      # проверка ещё не учитывает неудачные результаты.
+      start_period: 10s
+
+    # Подключаем PostgreSQL к внутренней Docker-сети.
+    networks:
+      - sonar-network
+
+  # Сервис SonarQube Server.
+  sonarqube:
+
+    # Официальный образ SonarQube Community Build.
+    image: sonarqube:community
+
+    # Автоматический перезапуск контейнера при сбое,
+    # если он не был остановлен вручную.
+    restart: unless-stopped
+
+    # Задаём зависимость от PostgreSQL.
+    depends_on:
+
+      # Контейнер db должен пройти проверку готовности.
+      db:
+
+        # SonarQube начнёт запуск после того,
+        # как PostgreSQL получит статус healthy.
+        condition: service_healthy
+
+    # Публикуем порт контейнера на хостовую машину.
+    ports:
+
+      # 127.0.0.1 — доступ только с локальной машины.
+      # Первый 9000 — порт хостовой машины.
+      # Второй 9000 — порт внутри контейнера SonarQube.
+      - "127.0.0.1:9000:9000"
+
+    # Переменные окружения SonarQube.
+    environment:
+
+      # JDBC URL для подключения к PostgreSQL.
+      # db — имя сервиса PostgreSQL внутри Docker-сети.
+      # 5432 — внутренний порт PostgreSQL.
+      # POSTGRES_DB — имя базы данных.
+      SONAR_JDBC_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+
+      # Имя пользователя PostgreSQL.
+      SONAR_JDBC_USERNAME: ${POSTGRES_USER}
+
+      # Пароль пользователя PostgreSQL.
+      SONAR_JDBC_PASSWORD: ${POSTGRES_PASSWORD}
+
+    # Подключаем постоянные хранилища SonarQube.
+    volumes:
+
+      # Данные SonarQube, включая данные Elasticsearch.
+      - sonarqube_data:/opt/sonarqube/data
+
+      # Установленные плагины и расширения.
+      - sonarqube_extensions:/opt/sonarqube/extensions
+
+      # Журналы работы SonarQube.
+      - sonarqube_logs:/opt/sonarqube/logs
+
+      # Временные файлы SonarQube.
+      - sonarqube_temp:/opt/sonarqube/temp
+
+    # Подключаем SonarQube к той же сети,
+    # чтобы он мог обращаться к PostgreSQL по имени db.
+    networks:
+      - sonar-network
+
+
+# Объявляем именованные Docker Volumes.
+# Docker будет управлять их созданием и хранением.
+volumes:
+
+  # Хранилище файлов базы данных PostgreSQL.
+  postgres_data:
+
+  # Хранилище данных SonarQube.
+  sonarqube_data:
+
+  # Хранилище плагинов и расширений.
+  sonarqube_extensions:
+
+  # Хранилище журналов.
+  sonarqube_logs:
+
+  # Хранилище временных файлов.
+  sonarqube_temp:
+
+
+# Объявляем пользовательскую Docker-сеть.
+networks:
+
+  # Имя сети, к которой подключены оба сервиса.
+  sonar-network:
+
+    # Bridge — стандартный сетевой драйвер
+    # для взаимодействия контейнеров на одном Docker-хосте.
+    driver: bridge
