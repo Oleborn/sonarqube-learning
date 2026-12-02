@@ -26,7 +26,12 @@
         <sonar.projectKey>sonarqube-learning</sonar.projectKey>
         <sonar.projectName>sonarqube-learning</sonar.projectName>
         <sonar.host.url>http://127.0.0.1:9000</sonar.host.url>
-        <sonar.token>sqp_ac8276faf97dc8cfa80b2a57321df87f4a9c29c0</sonar.token>
+        <sonar.token>sqp_812af4b2e094b27bce112064cba2e4746e3f9330</sonar.token>
+
+        <sonar.coverage.jacoco.xmlReportPaths>
+            ${project.build.directory}/site/jacoco/jacoco.xml
+        </sonar.coverage.jacoco.xmlReportPaths>
+
     </properties>
 
     <dependencies>
@@ -67,6 +72,35 @@
                 <groupId>org.sonarsource.scanner.maven</groupId>
                 <artifactId>sonar-maven-plugin</artifactId>
                 <version>5.5.0.6356</version>
+            </plugin>
+
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.16</version>
+
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+
+                    <execution>
+                        <id>generate-report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                        <configuration>
+                            <formats>
+                                <format>HTML</format>
+                                <format>XML</format>
+                            </formats>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 
         </plugins>
