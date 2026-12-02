@@ -27,28 +27,12 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Check repository structure
-        run: |
-            Write-Host "Current directory:"
-            Get-Location
-            
-            Write-Host "Repository files:"
-            Get-ChildItem
-            
-            Write-Host "Application directory:"
-            Test-Path "application"
-            
-            Write-Host "POM:"
-            Test-Path "application/pom.xml"
-
       # Собираем проект, запускаем тесты и формируем JaCoCo Report
       - name: Build and test
-        working-directory: application
         run: mvn -B clean verify
 
       # Запускаем анализ SonarQube и ожидаем Quality Gate
       - name: SonarQube Analysis
-        working-directory: application
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
