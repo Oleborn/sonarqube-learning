@@ -1,0 +1,51 @@
+name: SonarQube Analysis
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  analysis:
+    name: Build and SonarQube Analysis
+    
+    # Использую локальный сборщик. Чтобы использовать удаленныый - ubuntu-latest
+    runs-on: [self-hosted, windows, x64]
+
+    steps:
+      # Получаем исходный код вместе с полной Git-историей
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Подготавливаем Java и Maven
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Собираем проект, запускаем тесты и формируем JaCoCo Report
+      - name: Build and test
+        working-directory: application
+        run: mvn -B clean verify
+
+      # Запускаем анализ SonarQube и ожидаем Quality Gate
+      - name: SonarQube Analysis
+        working-directory: application
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+
+        # Windows version
+        run: |
+          mvn -B sonar:sonar `
+            "-Dsonar.host.url=$env:SONAR_HOST_URL" `
+            "-Dsonar.qualitygate.wait=true"
+
+#        run: |
+#          mvn -B sonar:sonar \
+#            -Dsonar.host.url="$SONAR_HOST_URL" \
+#            -Dsonar.qualitygate.wait=true
